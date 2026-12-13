@@ -13,6 +13,9 @@ import (
 )
 
 func run(args []string, out io.Writer) error {
+	if len(args) == 1 && args[0] == "panel" {
+		return panel(os.Stdin, out, os.DirFS("/sys/class/net"))
+	}
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
 	if len(args) == 2 && args[0] == "plan" {
@@ -48,7 +51,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return enc.Encode(diff)
 	}
-	return errors.New("usage: mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
+	return errors.New("usage: mtunnel panel | mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
 }
 
 func main() {

@@ -28,6 +28,18 @@ jobs:
           ./dist/mtunnel-linux-amd64 measure lo 1s
           cd dist
           sha256sum mtunnel-linux-* > SHA256SUMS
+      - name: Test installation and local panel
+        run: |
+          set -euo pipefail
+          export HOME="$(mktemp -d)"
+          bash scripts/install.sh
+          bin="$HOME/.local/bin/mtunnel-monitor"
+          printf 'limit 1\nreset\nq\n' | "$bin" panel | tee panel.log
+          grep -q '"lo"' panel.log
+          grep -q 'alert at 1 MiB' panel.log
+          sha256sum "$bin" > installed.sha
+          if bash scripts/install.sh; then exit 1; fi
+          sha256sum -c installed.sha
       - uses: actions/upload-artifact@v4
         with:
           name: linux
