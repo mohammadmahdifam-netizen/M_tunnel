@@ -26,8 +26,6 @@ jobs:
           done
           ./dist/mtunnel-linux-amd64 plan configs/backhaul.json
           ./dist/mtunnel-linux-amd64 measure lo 1s
-          cd dist
-          sha256sum mtunnel-linux-* > SHA256SUMS
       - name: Test installation and local panel
         run: |
           set -euo pipefail
@@ -59,6 +57,13 @@ jobs:
           truncate -s -1 mixed.dense
           if "$bin" unpack mixed.dense damaged.out; then exit 1; fi
           test ! -e damaged.out
+          "$bin" dashboard > dist/dashboard.html
+          cmp cmd/mtunnel/dashboard.html dist/dashboard.html
+          "$bin" report demo lo 2 > report.json
+          python3 scripts/check-dashboard.py
+          google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$PWD/test-dashboard.html" > rendered.html
+          grep -q '<title>PASS</title>' rendered.html
+          (cd dist && sha256sum mtunnel-linux-* dashboard.html > SHA256SUMS)
           sha256sum "$bin" > installed.sha
           if bash scripts/install.sh; then exit 1; fi
           sha256sum -c installed.sha

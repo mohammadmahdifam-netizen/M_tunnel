@@ -13,6 +13,13 @@ import (
 )
 
 func run(args []string, out io.Writer) error {
+	if len(args) == 1 && args[0] == "dashboard" {
+		_, err := io.WriteString(out, dashboard)
+		return err
+	}
+	if len(args) == 4 && args[0] == "report" {
+		return report(args[1:], out, os.DirFS("/sys/class/net"), time.Now, time.Sleep)
+	}
 	if len(args) == 1 && args[0] == "panel" {
 		return panel(os.Stdin, out, os.DirFS("/sys/class/net"))
 	}
@@ -68,7 +75,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return enc.Encode(diff)
 	}
-	return errors.New("usage: mtunnel pack INPUT OUTPUT [fast|dense] | mtunnel unpack INPUT OUTPUT [maxBytes] | mtunnel savings FILE | mtunnel forecast RX_BYTES TX_BYTES HOURS PRICE_PER_GB | mtunnel panel | mtunnel compare FILE | mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
+	return errors.New("usage: mtunnel dashboard | mtunnel report NAME INTERFACE SECONDS | mtunnel pack INPUT OUTPUT [fast|dense] | mtunnel unpack INPUT OUTPUT [maxBytes] | mtunnel savings FILE | mtunnel forecast RX_BYTES TX_BYTES HOURS PRICE_PER_GB | mtunnel panel | mtunnel compare FILE | mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
 }
 
 func main() {

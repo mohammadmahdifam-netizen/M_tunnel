@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>M_tunnel · پایش مصرف</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e5f1f3;background:#09121b;font:14px/1.9 Tahoma,Arial,sans-serif;--mint:#53e0b1;--blue:#85aeff;--muted:#9bb0bf;--line:#243844}main,nav{max-width:1160px;margin:auto;padding:0 24px}header{border-bottom:1px solid var(--line);background:#0d1924}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{height:74px}.brand{font:bold 21px Arial;letter-spacing:-.4px;display:flex;align-items:center;gap:12px}.brand svg{width:37px}.badge{color:var(--mint);background:#102e2a;padding:3px 12px;border-radius:20px;font-size:12px}h1{font-size:25px;margin:0}h2{font-size:16px;margin:0}p{margin:4px 0;color:var(--muted)}.lead{margin:30px 0 16px}button,input,.btn{font:inherit;color:inherit;background:#182938;border:1px solid #344858;border-radius:10px;padding:8px 15px;cursor:pointer}button:hover,.btn:hover{border-color:var(--mint)}.btn{background:var(--mint);font-weight:bold;color:#06291f}.actions{display:flex;gap:8px;flex-wrap:wrap}input{width:96px;cursor:text;direction:ltr;padding:4px 8px}article,section{background:#101f2b;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.metrics,.layout{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}.layout{grid-template-columns:1fr 2fr}small,.sub{color:var(--muted);font-size:12px}.num{font:bold 28px/1.6 Arial;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}.rx{color:var(--mint)}.tx{color:var(--blue)}#nodes{max-height:335px;overflow:auto;margin-top:16px;display:grid;gap:10px}.node{width:100%;text-align:right;padding:12px;overflow-wrap:anywhere}.node[aria-pressed=true]{border-color:#3ec69c;background:#10332f}.node b{font:600 16px Arial;direction:ltr}.node .row{gap:4px}.rail{background:#243845;border-radius:5px;height:7px;overflow:hidden;direction:ltr;margin:10px 0}.rail i{display:block;height:100%;background:var(--mint)}.warn{color:#ffcb76}#chart{display:block;width:100%;height:auto;margin:8px 0}#note{min-height:26px;color:#ffcb76}#detail{overflow-wrap:anywhere}.legend{display:flex;gap:14px;font-size:13px}.line{border-top:1px solid var(--line);padding-top:14px;margin-top:12px}details{margin:18px 0 40px;color:var(--muted)}summary{cursor:pointer;color:#d5e7ee}pre{direction:ltr;overflow:auto;padding:12px;background:#060f17;color:var(--mint);border-radius:10px}button:focus-visible,.btn:focus-within{outline:2px solid #fff}.hidden{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:760px){.layout,.metrics{grid-template-columns:1fr;gap:10px}main,nav{padding:0 14px}article,section{padding:14px}.metrics article{display:flex;align-items:center;justify-content:space-between}.num{font-size:22px}#nodes{max-height:225px}h1{font-size:21px}}
+</style>
+<header><nav><div class="brand" dir="ltr"><svg viewBox="0 0 40 40" fill="none" stroke="#53e0b1" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 31V10L20 26L36 10V31M4 20L20 36L36 20"/></svg>M_tunnel</div><span class="badge">● &nbsp; پنل محلی و آفلاین</span></nav></header>
+<main>
+<div class="row lead"><div><h1>پایش مصرف سرورها</h1><p id="status"></p></div><div class="actions"><label class="btn">＋ ورود گزارش‌ها<input class="hidden" type="file" id="files" multiple accept=".json,application/json"></label><button id="demo">نمونه</button><button id="clear">پاک کردن پنل</button></div></div>
+<div id="note" role="status"></div>
+<div class="metrics">
+<article><span class="rx">↓ &nbsp; دریافت</span><div class="num" id="rx"></div></article>
+<article><span class="tx">↑ &nbsp; ارسال</span><div class="num" id="tx"></div></article>
+<article><span>مجموع دو جهت</span><div class="num" id="total"></div></article></div>
+<div class="layout">
+<section><div class="row"><h2>گزارش سرورها</h2><small id="count"></small></div>
+<div id="nodes"></div><p class="line">برای بررسی هر رابط، گزارش آن را انتخاب کنید.</p></section>
+<section><div class="row"><h2 id="detail"></h2><div class="legend"><span class="rx">● دریافت</span><span class="tx">● ارسال</span></div></div>
+<p class="sub" id="when"></p>
+<svg id="chart" viewBox="0 0 640 215" role="img" aria-label="سرعت دریافت و ارسال به مگابیت بر ثانیه" direction="ltr"></svg>
+<div class="row"><small id="speed"></small><small id="period"></small></div>
+<div class="row line"><label>سقف این گزارش &nbsp; <input id="budget" type="number" min="0" step="any" value="1"> GB</label><span id="budgetText"></span></div>
+<div class="rail"><i id="fill"></i></div><small>سقف فقط برای نمایش هشدار است. مقدار صفر هشدار را خاموش می‌کند.</small>
+</section></div>
+<details><summary>چطور گزارش واقعی وارد کنم؟</summary>
+<p>روی هر سرور لینوکسی، نام سرور و رابط را در این دستور جایگزین کنید. عدد آخر تعداد نمونه‌های یک‌ثانیه‌ای است.</p>
+<pre>./mtunnel report DE-01 eth0 60 &gt; de.json</pre>
+<p>فایل‌ها را با «ورود گزارش‌ها» انتخاب کنید. از هر ترکیب نام سرور و رابط فقط جدیدترین گزارش نگه داشته می‌شود. گزارش اول جایگزین داده‌های نمونه می‌شود. اطلاعات با بستن صفحه پاک می‌شوند. مجموع رابط‌ها ممکن است یک انتقال را چند بار بشمارد و معادل صورتحساب نیست.</p></details>
+</main>
+<script>
+'use strict';
+const by=id=>document.getElementById(id), show=(id,v)=>by(id).textContent=v;
+let rows=[],active=0,demo=false;
+const fmt=n=>n.toLocaleString('fa-IR',{maximumFractionDigits:2});
+const volume=n=>{let k=0;while(n>=1000&&k<4){n/=1000;k++}return n.toFixed(2)+' '+['B','KB','MB','GB','TB'][k]};
+function parseReport(o){
+ const label=s=>typeof s==='string'&&/^[a-zA-Z0-9_.-]{1,48}$/.test(s);
+ if(!o||o.version!==1||!label(o.name)||!label(o.device)||typeof o.start!=='string'||!Number.isFinite(Date.parse(o.start))||!Array.isArray(o.samples)||!o.samples.length||o.samples.length>3600)throw Error('report');
+ let rx=0,tx=0,ms=0;
+ const pts=o.samples.map(s=>{
+ if(!s||![s.rx_bytes,s.tx_bytes,s.ms].every(n=>Number.isSafeInteger(n)&&n>=0)||!s.ms||s.ms>3600000)throw Error('sample');
+ rx+=s.rx_bytes;tx+=s.tx_bytes;ms+=s.ms;
+ return [s.rx_bytes*.008/s.ms,s.tx_bytes*.008/s.ms]});
+ if(!Number.isSafeInteger(rx+tx))throw Error('volume');
+ return {key:o.name+'/'+o.device,name:o.name,dev:o.device,start:Date.parse(o.start),rx,tx,ms,pts}
+}
+function plot(r){
+ const svg=by('chart');svg.replaceChildren();
+ function add(tag,attrs,t){const e=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(t!==undefined)e.textContent=t;svg.append(e)}
+ if(!r)return;
+ const top=Math.max(1,Math.ceil(Math.max(...r.pts.flat())*1.08));
+ for(let i=0;i<5;i++){const y=16+i*41;add('line',{x1:62,x2:632,y1:y,y2:y,stroke:'#2a404f','stroke-dasharray':'4 5'});add('text',{x:55,y:y+4,'text-anchor':'end',fill:'#a3bacc','font-size':12},+(top*(4-i)/4).toFixed(2))}
+ for(let j=0;j<2;j++){const p=r.pts.length===1?[r.pts[0],r.pts[0]]:r.pts;
+ const points=p.map((v,i)=>(62+570*i/(p.length-1))+','+(180-164*v[j]/top)).join(' ');
+ const color=['#53e0b1','#85aeff'][j];add('polygon',{points:'62,180 '+points+' 632,180',fill:color,opacity:.08});add('polyline',{points,fill:'none',stroke:color,'stroke-width':2.5,'stroke-linejoin':'round'})}
+ add('text',{x:62,y:204,fill:'#a3bacc','font-size':12},'Mbps');add('text',{x:632,y:204,'text-anchor':'end',fill:'#a3bacc','font-size':12},'n = '+r.pts.length)
+}
+function budget(){
+ const r=rows[active],b=Number(by('budget').value)*1e9,q=r&&b>0?(r.rx+r.tx)/b:0;
+ show('budgetText',!r?'—':b>0?fmt(q*100)+'٪'+(q>=1?' · رسیدن به سقف':''):'خاموش');
+ by('budgetText').className=q>=1?'warn':'';by('fill').style.width=Math.min(100,q*100)+'%';by('fill').style.background=q>=1?'#ffcb76':'#53e0b1'
+}
+function render(){
+ show('status',demo?'پیش‌نمایش با داده‌های ساختگی':rows.length?'مجموع آخرین گزارش هر رابط · بدون اتصال زنده':'برای شروع یک گزارش JSON وارد کنید');
+ show('note',demo?'داده‌های نمونه برای آشنایی با پنل هستند.':'');
+ const sum=k=>rows.reduce((s,r)=>s+r[k],0);
+ show('rx',volume(sum('rx')));show('tx',volume(sum('tx')));show('total',volume(sum('rx')+sum('tx')));show('count',fmt(rows.length)+' رابط');
+ by('nodes').replaceChildren();
+ rows.forEach((v,i)=>{
+ const b=document.createElement('button');b.className='node';b.setAttribute('aria-pressed',String(i===active));
+ const title=document.createElement('b');title.textContent=v.name+' · '+v.dev;title.dir='ltr';
+ const sub=document.createElement('div');sub.className='sub';sub.dir='ltr';sub.textContent=volume(v.rx+v.tx)+'  /  '+(v.ms/1000).toFixed(1)+' s';
+ b.append(title,sub);b.onclick=()=>{active=i;render();by('nodes').children[i].focus({preventScroll:true})};by('nodes').append(b)});
+ const r=rows[active];show('detail',r?'نمودار سرعت · '+r.name+' / '+r.dev:'نمودار سرعت');
+ show('when',r?'شروع · '+new Date(r.start).toLocaleString('fa-IR'):'');
+ show('speed',r?'میانگین دو جهت · '+fmt((r.rx+r.tx)*.008/r.ms)+' مگابیت بر ثانیه':'');
+ show('period',r?'مدت · '+fmt(r.ms/1000)+' ثانیه':'');plot(r);budget()
+}
+function merge(batch){
+ const map=new Map((demo?[]:rows).map(r=>[r.key,r]));
+ for(const r of batch)if(!map.has(r.key)||map.get(r.key).start<=r.start)map.set(r.key,r);
+ if(map.size>64)throw Error('limit');
+ rows=[...map.values()];demo=false;active=0;render()
+}
+let gen=0;
+by('files').onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
+ const token=++gen;
+ try{
+ if(files.length>64||files.some(f=>f.size>512*1024))throw Error('size');
+ const batch=[];for(const f of files)batch.push(parseReport(JSON.parse(await f.text())));
+ if(token===gen)merge(batch)
+ }catch{if(token===gen)show('note','ورود انجام نشد. ساختار JSON و محدودیت ۶۴ رابط و ۵۱۲ کیبی‌بایت برای هر فایل را بررسی کنید.')}
+};
+by('budget').oninput=budget;
+by('clear').onclick=()=>{gen++;rows=[];active=0;demo=false;render()};
+by('demo').onclick=()=>{
+ if(!demo&&rows.length&&!confirm('گزارش‌های باز با نمونه جایگزین شوند؟'))return;
+ gen++;demo=true;active=0;
+ rows=['Tehran','Frankfurt','Stockholm'].map((name,j)=>parseReport({version:1,name,device:'eth0',start:'2026-12-01T10:00:00Z',samples:Array.from({length:60},(_,i)=>({ms:1000,rx_bytes:Math.round((8+j*4+3*Math.sin(i*.4+j)+2*Math.cos(i*.9)+i%4)*1e6),tx_bytes:Math.round((4+j+2*Math.cos(i*.38)+i%3)*1e6)}))}));render()
+};
+by('demo').click();
+</script></html>
