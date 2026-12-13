@@ -57,6 +57,7 @@ jobs:
           truncate -s -1 mixed.dense
           if "$bin" unpack mixed.dense damaged.out; then exit 1; fi
           test ! -e damaged.out
+          bash scripts/test-live.sh "$bin"
           "$bin" dashboard > dist/dashboard.html
           cmp cmd/mtunnel/dashboard.html dist/dashboard.html
           "$bin" report demo lo 2 > report.json
