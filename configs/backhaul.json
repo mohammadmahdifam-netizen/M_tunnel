@@ -1,0 +1,8 @@
+{
+  "engine": "backhaul",
+  "listener": "ir",
+  "initiator": "de",
+  "data_path": "full",
+  "upload_mib": 100,
+  "download_mib": 900
+}

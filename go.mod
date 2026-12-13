@@ -1,3 +1,3 @@
-module supertunnel
+module github.com/mohammadmahdifam-netizen/M_tunnel
 
-go 1.22
+go 1.24.0

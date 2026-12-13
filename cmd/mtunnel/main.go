@@ -1,0 +1,59 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"time"
+
+	"github.com/mohammadmahdifam-netizen/M_tunnel/internal/meter"
+	"github.com/mohammadmahdifam-netizen/M_tunnel/internal/plan"
+)
+
+func run(args []string, out io.Writer) error {
+	enc := json.NewEncoder(out)
+	enc.SetIndent("", "  ")
+	if len(args) == 2 && args[0] == "plan" {
+		f, err := os.Open(args[1])
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		c, err := plan.Read(f)
+		if err != nil {
+			return err
+		}
+		return enc.Encode(map[string]any{"selected": c, "payload_only": c.Compare()})
+	}
+	if len(args) == 3 && args[0] == "measure" {
+		d, err := time.ParseDuration(args[2])
+		if err != nil || d < time.Second || d > 24*time.Hour {
+			return errors.New("duration must be between 1s and 24h")
+		}
+		root := os.DirFS("/sys/class/net")
+		start, err := meter.Read(root, args[1])
+		if err != nil {
+			return err
+		}
+		time.Sleep(d)
+		end, err := meter.Read(root, args[1])
+		if err != nil {
+			return err
+		}
+		diff, err := end.Since(start)
+		if err != nil {
+			return err
+		}
+		return enc.Encode(diff)
+	}
+	return errors.New("usage: mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
+}
+
+func main() {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
