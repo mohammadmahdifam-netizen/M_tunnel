@@ -24,6 +24,12 @@ func run(args []string, out io.Writer) error {
 		defer file.Close()
 		return compare(file, out)
 	}
+	if len(args) == 2 && args[0] == "savings" {
+		return savings(args[1], out)
+	}
+	if len(args) == 5 && args[0] == "forecast" {
+		return forecast(args[1:], out)
+	}
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
 	if len(args) == 2 && args[0] == "plan" {
@@ -59,7 +65,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return enc.Encode(diff)
 	}
-	return errors.New("usage: mtunnel panel | mtunnel compare FILE | mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
+	return errors.New("usage: mtunnel savings FILE | mtunnel forecast RX_BYTES TX_BYTES HOURS PRICE_PER_GB | mtunnel panel | mtunnel compare FILE | mtunnel plan FILE | mtunnel measure INTERFACE DURATION")
 }
 
 func main() {

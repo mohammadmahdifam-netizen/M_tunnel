@@ -37,6 +37,14 @@ jobs:
           printf 'limit 1\nreset\nq\n' | "$bin" panel | tee panel.log
           grep -q '"lo"' panel.log
           grep -q 'alert at 1 MiB' panel.log
+          head -c 1048576 /dev/zero > zeros.bin
+          head -c 1048576 /dev/urandom > random.bin
+          "$bin" savings zeros.bin | tee compressible.json
+          "$bin" savings random.bin | tee random.json
+          jq -e '.at_most_30_gb_per_100_gb and .sample_bytes == 1048576' compressible.json
+          jq -e '.projected_gb_per_100_gb == 100' random.json
+          "$bin" forecast 1000000000 2000000000 24 2
+          "$bin" compare configs/compare.json
           sha256sum "$bin" > installed.sha
           if bash scripts/install.sh; then exit 1; fi
           sha256sum -c installed.sha
