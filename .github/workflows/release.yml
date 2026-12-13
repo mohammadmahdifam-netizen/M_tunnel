@@ -1,27 +1,88 @@
-name: Build Release
+name: Test and build
 on:
+  pull_request:
   push:
-    tags:
-      - 'v*'
+    branches: [main, phase2-foundation]
+    tags: ['v*']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
         with:
-          go-version: '1.22'
-      - name: Build Linux Binaries
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - run: |
+          mkdir dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "dist/mtunnel-linux-$arch" ./cmd/mtunnel
+          done
+          ./dist/mtunnel-linux-amd64 plan configs/backhaul.json
+          ./dist/mtunnel-linux-amd64 measure lo 1s
+      - name: Test installation and local panel
         run: |
-          rm -f go.mod go.sum
-          go mod init mtunnel
-          GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o mtunnel-linux-amd64 .
-          GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o mtunnel-linux-arm64 .
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
+          set -euo pipefail
+          export HOME="$(mktemp -d)"
+          bash scripts/install.sh
+          bin="$HOME/.local/bin/mtunnel-monitor"
+          printf 'limit 1\nreset\nq\n' | "$bin" panel | tee panel.log
+          grep -q '"lo"' panel.log
+          grep -q 'alert at 1 MiB' panel.log
+          head -c 1048576 /dev/zero > zeros.bin
+          head -c 1048576 /dev/urandom > random.bin
+          "$bin" savings zeros.bin | tee compressible.json
+          "$bin" savings random.bin | tee random.json
+          jq -e '.at_most_30_gb_per_100_gb and .sample_bytes == 1048576' compressible.json
+          jq -e '.projected_gb_per_100_gb == 100' random.json
+          "$bin" forecast 1000000000 2000000000 24 2
+          "$bin" compare configs/compare.json
+          cat random.bin zeros.bin random.bin > mixed.bin
+          for name in random zeros mixed; do
+            for mode in dense fast; do
+              echo "Archive test $name $mode"
+              "$bin" pack "$name.bin" "$name.$mode" "$mode"
+              "$bin" unpack "$name.$mode" "$name.$mode.out"
+              cmp "$name.bin" "$name.$mode.out"
+            done
+          done
+          if "$bin" unpack zeros.fast random.bin; then exit 1; fi
+          cmp random.bin random.fast.out
+          truncate -s -1 mixed.dense
+          if "$bin" unpack mixed.dense damaged.out; then exit 1; fi
+          test ! -e damaged.out
+          bash scripts/test-live.sh "$bin"
+          "$bin" dashboard > dist/dashboard.html
+          cmp cmd/mtunnel/dashboard.html dist/dashboard.html
+          "$bin" report demo lo 2 > report.json
+          python3 scripts/check-dashboard.py
+          google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$PWD/test-dashboard.html" > rendered.html
+          grep -q '<title>PASS</title>' rendered.html
+          (cd dist && sha256sum mtunnel-linux-* dashboard.html > SHA256SUMS)
+          sha256sum "$bin" > installed.sha
+          if bash scripts/install.sh; then exit 1; fi
+          sha256sum -c installed.sha
+      - uses: actions/upload-artifact@v4
         with:
-          files: |
-            mtunnel-linux-amd64
-            mtunnel-linux-arm64
+          name: linux
+          path: dist/
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

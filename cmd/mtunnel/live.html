@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="10">
+<title>M_tunnel | پایش زنده</title>
+<style>
+*{box-sizing:border-box}body{background:#08131c;color:#e5f1f3;font:14px/1.9 Tahoma,Arial,sans-serif;margin:0}main{max-width:1120px;padding:24px;margin:auto}nav,header,footer,form{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{border-bottom:1px solid #253747;padding-bottom:18px}nav b{font:700 23px Arial}em{color:#56e4b7;font-style:normal}h1{font-size:25px;margin:26px 0 0}p,small,footer{color:#a1b9c9}p{margin:4px 0 18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article,section{background:#10212f;border:1px solid #253b4c;border-radius:16px;padding:18px}strong{display:block;font:600 26px/1.8 Arial;text-align:right;direction:ltr}section{margin:20px 0;overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:16px 10px;border-bottom:1px solid #273c49;font-variant-numeric:tabular-nums}th{color:#a1b9c9;font-weight:400}.online{color:#56e4b7}.stale,.warn{color:#ffcb78}.waiting{color:#99adbd}button,input{font:inherit;width:85px;background:#1a3445;color:white;border:1px solid #385366;border-radius:8px;padding:5px 8px}button{background:#56e4b7;color:#091820;cursor:pointer}form{justify-content:start}footer{margin-top:20px;font-size:12px}bdi{font-family:Arial}.warn{background:#372d23;padding:10px;border-radius:10px}@media(max-width:670px){main{padding:14px}.grid{grid-template-columns:1fr;gap:8px}article{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}strong{font-size:20px}section{padding:6px}}
+</style>
+<main>
+<nav><b dir="ltr"><em>◈</em> M_tunnel</b><em>● &nbsp; پایش زنده · تازه‌سازی هر ۱۰ ثانیه</em></nav>
+<h1>مصرف سرورها</h1>
+<p>مجموع تغییرات ثبت‌شده از اولین گزارش هر رابط در این اجرای پنل</p>
+<div class="grid">
+<article>ایجنت‌های فعال<strong>{{.Online}} / {{len .Nodes}}</strong></article>
+<article>↓ دریافت<strong style="color:#56e4b7">{{printf "%.4f" .RX}} GB</strong></article>
+<article>↑ ارسال<strong style="color:#89b7ff">{{printf "%.4f" .TX}} GB</strong></article>
+</div>
+<section><table>
+<thead><tr><th>سرور و رابط</th><th>وضعیت</th><th>آخرین نمونه</th><th>دریافت ↓</th><th>ارسال ↑</th><th>حجم دو جهت</th><th>تغییر مبنا</th></tr></thead>
+<tbody>{{range .Nodes}}
+<tr><td><bdi>{{.Name}}</bdi><br><small><bdi>{{.Device}}</bdi></small></td>
+<td class="{{.Status}}">{{if eq .Status "online"}}● فعال{{else if eq .Status "stale"}}بدون گزارش تازه{{else}}در انتظار{{end}}</td>
+<td>{{if eq .Status "waiting"}}—{{else}}{{.Age}} ثانیه پیش{{end}}</td>
+<td dir="ltr">{{printf "%.3f" .Down}} Mbps</td><td dir="ltr">{{printf "%.3f" .Up}} Mbps</td>
+<td dir="ltr">{{printf "%.5f" .GB}} GB</td><td>{{.Resets}}</td></tr>
+{{end}}</tbody></table></section>
+{{if .Alert}}<p class="warn">جمع دریافت و ارسال به سقف انتخابی رسیده است.</p>{{end}}
+<form method="get" action="/"><label>هشدار مجموع مصرف (GB) <input name="gb" dir="ltr" type="number" step="any" min="0" value="{{.Limit}}"></label><button>اعمال</button><small>صفر برای خاموش کردن هشدار</small></form>
+<footer>آمار شامل کل ترافیک رابط است. جمع چند رابط ممکن است یک انتقال را چند بار بشمارد. تغییر رابط یا کاهش شمارنده مبنای جدید می‌سازد. هشدار فقط در همین صفحه نمایش داده می‌شود.</footer>
+</main></html>
