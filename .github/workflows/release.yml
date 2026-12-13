@@ -45,6 +45,20 @@ jobs:
           jq -e '.projected_gb_per_100_gb == 100' random.json
           "$bin" forecast 1000000000 2000000000 24 2
           "$bin" compare configs/compare.json
+          cat random.bin zeros.bin random.bin > mixed.bin
+          for name in random zeros mixed; do
+            for mode in dense fast; do
+              echo "Archive test $name $mode"
+              "$bin" pack "$name.bin" "$name.$mode" "$mode"
+              "$bin" unpack "$name.$mode" "$name.$mode.out"
+              cmp "$name.bin" "$name.$mode.out"
+            done
+          done
+          if "$bin" unpack zeros.fast random.bin; then exit 1; fi
+          cmp random.bin random.fast.out
+          truncate -s -1 mixed.dense
+          if "$bin" unpack mixed.dense damaged.out; then exit 1; fi
+          test ! -e damaged.out
           sha256sum "$bin" > installed.sha
           if bash scripts/install.sh; then exit 1; fi
           sha256sum -c installed.sha
