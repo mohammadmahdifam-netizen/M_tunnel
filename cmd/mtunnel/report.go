@@ -31,7 +31,7 @@ type snapshot struct {
 
 var label = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,48}$`)
 
-func report(a []string, out io.Writer, root fs.FS, now func() time.Time, wait func(time.Duration)) error {
+func writeSnapshot(a []string, out io.Writer, root fs.FS, now func() time.Time, wait func(time.Duration)) error {
 	count, err := strconv.Atoi(a[2])
 	if err != nil || count < 1 || count > 3600 || !label.MatchString(a[0]) || !label.MatchString(a[1]) {
 		return errors.New("use report NAME INTERFACE SECONDS (1..3600), ASCII names up to 48 characters")

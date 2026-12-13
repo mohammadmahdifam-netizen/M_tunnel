@@ -18,7 +18,7 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	if len(args) == 4 && args[0] == "report" {
-		return report(args[1:], out, os.DirFS("/sys/class/net"), time.Now, time.Sleep)
+		return writeSnapshot(args[1:], out, os.DirFS("/sys/class/net"), time.Now, time.Sleep)
 	}
 	if len(args) == 1 && args[0] == "panel" {
 		return panel(os.Stdin, out, os.DirFS("/sys/class/net"))

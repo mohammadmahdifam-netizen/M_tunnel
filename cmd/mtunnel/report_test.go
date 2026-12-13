@@ -21,7 +21,7 @@ func TestReport(t *testing.T) {
 		clock = clock.Add(d)
 		root["lo/statistics/rx_bytes"].Data = []byte("35")
 	}
-	if err := report([]string{"ir", "lo", "2"}, &out, root, now, wait); err != nil {
+	if err := writeSnapshot([]string{"ir", "lo", "2"}, &out, root, now, wait); err != nil {
 		t.Fatal(err)
 	}
 	var s snapshot
@@ -30,7 +30,7 @@ func TestReport(t *testing.T) {
 		t.Fatal(err, out.String())
 	}
 	for _, a := range [][]string{{"<x>", "lo", "1"}, {"x", "lo", "0"}, {"x", "lo", "3601"}, {"x", "no", "1"}} {
-		if report(a, &out, root, now, wait) == nil {
+		if writeSnapshot(a, &out, root, now, wait) == nil {
 			t.Fatal(a)
 		}
 	}
